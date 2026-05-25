@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>FinTrack – Personal Finance Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Cabinet+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/style.css"/>
+<link rel="stylesheet" href="css/ai.css"/>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">💰 FinTrack</div>
+    <div class="auth-sub">Track every rupee. Grow every day.</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="authSwitch('login')">Login</button>
+      <button class="auth-tab" onclick="authSwitch('register')">Register</button>
+    </div>
+    <div id="login-form">
+      <div class="auth-field"><label>Email</label><input id="l-email" type="email" value="demo@fintrack.com"/></div>
+      <div class="auth-field"><label>Password</label><input id="l-pass" type="password" value="demo123"/></div>
+      <button class="auth-btn" onclick="doLogin()">Login to Dashboard</button>
+      <div class="auth-err" id="l-err"></div>
+      <p style="font-size:11px;color:var(--ink3);text-align:center;margin-top:10px;">Demo: demo@fintrack.com / demo123</p>
+    </div>
+    <div id="register-form" style="display:none">
+      <div class="auth-field"><label>Full Name</label><input id="r-name" placeholder="Your Name"/></div>
+      <div class="auth-field"><label>Email</label><input id="r-email" type="email" placeholder="you@email.com"/></div>
+      <div class="auth-field"><label>Password</label><input id="r-pass" type="password" placeholder="Min 6 characters"/></div>
+      <div class="auth-field"><label>Monthly Income (₹)</label><input id="r-income" type="number" placeholder="50000"/></div>
+      <button class="auth-btn" onclick="doRegister()">Create Account</button>
+      <div class="auth-err" id="r-err"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-logo">💰 FinTrack</div>
+    <div class="topbar-user">
+      <div class="avatar" id="top-avatar">R</div>
+      <div class="user-name" id="top-name">Ravi Kumar</div>
+      <button class="logout-btn" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+  <div class="alert-banner" id="alert-banner">⚠️ <span id="alert-msg"></span></div>
+  <div class="nav-row">
+    <button class="nav-btn active" onclick="showSection('dashboard',this)">📊 Dashboard</button>
+    <button class="nav-btn" onclick="showSection('transactions',this)">💳 Transactions</button>
+    <button class="nav-btn" onclick="showSection('analytics',this)">📈 Analytics</button>
+    <button class="nav-btn" onclick="showSection('budget',this)">🎯 Budget</button>
+    <button class="nav-btn" onclick="showSection('savings',this)">💎 Savings</button>
+    <button class="nav-btn" onclick="showSection('ai',this)">🤖 AI Advisor</button>
+    <button class="nav-btn" onclick="showSection('profile',this)">👤 Profile</button>
+  </div>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="section active" id="sec-dashboard">
+      <div class="section-header">
+        <div class="page-title">Dashboard</div>
+        <select class="month-sel" id="dash-month" onchange="renderDashboard()">
+          <option value="2026-03">March 2026</option>
+          <option value="2026-02">February 2026</option>
+          <option value="2026-01">January 2026</option>
+        </select>
+      </div>
+      <div class="stat-row">
+        <div class="stat-card inc"><div class="lbl">Total Income</div><div class="val" id="d-inc">₹0</div><div class="stat-change up" id="d-inc-ch"></div></div>
+        <div class="stat-card exp"><div class="lbl">Total Expenses</div><div class="val" id="d-exp">₹0</div><div class="stat-change dn" id="d-exp-ch"></div></div>
+        <div class="stat-card bal"><div class="lbl">Net Balance</div><div class="val" id="d-bal">₹0</div><div class="stat-change" id="d-bal-ch"></div></div>
+        <div class="stat-card sav"><div class="lbl">Savings Rate</div><div class="val" id="d-sav">0%</div><div class="stat-change" id="d-sav-ch"></div></div>
+      </div>
+      <div class="chart-grid">
+        <div class="card"><div class="card-header"><div class="card-title">Income vs Expenses</div></div><div class="chart-wrap" style="height:220px"><canvas id="barChart"></canvas></div></div>
+        <div class="card"><div class="card-header"><div class="card-title">Spending by Category</div></div><div style="display:flex;gap:12px;align-items:center"><div class="chart-wrap" style="height:180px;flex:1"><canvas id="donutChart"></canvas></div><div id="donut-legend" style="font-size:11px;color:var(--ink3);line-height:2.2;flex-shrink:0;"></div></div></div>
+      </div>
+      <div class="card"><div class="card-header"><div class="card-title">Recent Transactions</div><button class="small-btn" onclick="showSection('transactions',document.querySelectorAll('.nav-btn')[1])">View All</button></div><div id="recent-list"></div></div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div class="section" id="sec-transactions">
+      <div class="section-header"><div class="page-title">Transactions</div><button class="small-btn primary" onclick="scrollToForm()">+ Add New</button></div>
+      <div class="card" id="add-form-card">
+        <div class="card-title" style="margin-bottom:14px">Add Transaction</div>
+        <div id="toast-success" class="success-toast">✅ Transaction added successfully!</div>
+        <div class="type-toggle">
+          <button class="type-btn inc-on" id="btn-inc" onclick="setType('income')">+ Income</button>
+          <button class="type-btn" id="btn-exp" onclick="setType('expense')">- Expense</button>
+        </div>
+        <div class="form-grid cols3">
+          <div class="fld"><label>Description</label><input id="f-desc" placeholder="e.g. Salary credit"/></div>
+          <div class="fld"><label>Amount (₹)</label><input id="f-amt" type="number" min="1" placeholder="0"/></div>
+          <div class="fld"><label>Date</label><input id="f-date" type="date"/></div>
+        </div>
+        <div class="form-grid">
+          <div class="fld"><label>Category</label>
+            <select id="f-cat">
+              <optgroup label="Income"><option>Salary</option><option>Freelance</option><option>Investment</option><option>Bonus</option><option>Gift</option></optgroup>
+              <optgroup label="Expense"><option>Food & Dining</option><option>Transport</option><option>Shopping</option><option>Entertainment</option><option>Health</option><option>Utilities</option><option>Rent</option><option>Education</option><option>Other</option></optgroup>
+            </select>
+          </div>
+          <div class="fld"><label>Note (optional)</label><input id="f-note" placeholder="Additional details..."/></div>
+        </div>
+        <button class="submit-btn" onclick="addTx()">Add Transaction</button>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">All Transactions</div>
+          <select class="month-sel" id="tx-month" onchange="renderTxList()">
+            <option value="2026-03">March 2026</option><option value="2026-02">February 2026</option><option value="all">All Time</option>
+          </select>
+        </div>
+        <div class="tx-filters">
+          <button class="fil-btn on" onclick="setFilter('all',this)">All</button>
+          <button class="fil-btn" onclick="setFilter('income',this)">Income</button>
+          <button class="fil-btn" onclick="setFilter('expense',this)">Expenses</button>
+          <button class="fil-btn" onclick="setFilter('Food & Dining',this)">🍜 Food</button>
+          <button class="fil-btn" onclick="setFilter('Transport',this)">🚇 Transport</button>
+          <button class="fil-btn" onclick="setFilter('Shopping',this)">🛍️ Shopping</button>
+        </div>
+        <div id="tx-list"></div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="section" id="sec-analytics">
+      <div class="section-header"><div class="page-title">Analytics</div>
+        <select class="month-sel" id="ana-month" onchange="renderAnalytics()">
+          <option value="2026-03">March 2026</option><option value="2026-02">February 2026</option>
+        </select>
+      </div>
+      <div class="stat-row">
+        <div class="stat-card exp"><div class="lbl">Avg Daily Spend</div><div class="val" id="a-daily">₹0</div></div>
+        <div class="stat-card"><div class="lbl" style="color:var(--blue)">Top Category</div><div class="val" style="color:var(--blue);font-size:18px" id="a-top">–</div></div>
+        <div class="stat-card inc"><div class="lbl">Txns This Month</div><div class="val" id="a-count">0</div></div>
+        <div class="stat-card bal"><div class="lbl">Savings Rate</div><div class="val" id="a-savr">0%</div></div>
+      </div>
+      <div class="chart-grid">
+        <div class="card"><div class="card-header"><div class="card-title">Monthly Trend (6 months)</div></div><div class="chart-wrap" style="height:230px"><canvas id="lineChart"></canvas></div></div>
+        <div class="card"><div class="card-header"><div class="card-title">Category Breakdown</div></div><div class="chart-wrap" style="height:230px"><canvas id="catBar"></canvas></div></div>
+      </div>
+      <div class="card"><div class="card-header"><div class="card-title">Spending Insights</div></div><div id="insights-list" style="display:flex;flex-direction:column;gap:10px;"></div></div>
+    </div>
+
+    <!-- BUDGET -->
+    <div class="section" id="sec-budget">
+      <div class="section-header"><div class="page-title">Budget Manager</div><button class="small-btn primary" onclick="toggleBudForm()">+ Set Budget</button></div>
+      <div class="card" id="bud-form-card" style="display:none">
+        <div class="card-title" style="margin-bottom:14px">New Budget Limit</div>
+        <div class="form-grid">
+          <div class="fld"><label>Category</label>
+            <select id="b-cat"><option>Food & Dining</option><option>Transport</option><option>Shopping</option><option>Entertainment</option><option>Health</option><option>Utilities</option><option>Rent</option><option>Education</option></select>
+          </div>
+          <div class="fld"><label>Monthly Limit (₹)</label><input id="b-amt" type="number" min="1" placeholder="5000"/></div>
+        </div>
+        <button class="submit-btn" onclick="saveBudget()">Save Budget</button>
+      </div>
+      <div class="bud-grid" id="bud-grid" style="margin-bottom:1.3rem"></div>
+      <div class="card"><div class="card-title" style="margin-bottom:1rem">Budget vs Actual</div><div class="chart-wrap" style="height:260px"><canvas id="budBarChart"></canvas></div></div>
+    </div>
+
+    <!-- SAVINGS -->
+    <div class="section" id="sec-savings">
+      <div class="section-header"><div class="page-title">Savings Goals</div></div>
+      <div id="goal-display"></div>
+      <div class="card" id="goal-form-card">
+        <div class="card-title" style="margin-bottom:14px">🎯 Set a Savings Goal</div>
+        <div class="form-grid cols3">
+          <div class="fld"><label>Goal Name</label><input id="g-name" placeholder="e.g. New Laptop"/></div>
+          <div class="fld"><label>Target Amount (₹)</label><input id="g-target" type="number" placeholder="50000"/></div>
+          <div class="fld"><label>Target Date</label><input id="g-date" type="date"/></div>
+        </div>
+        <button class="submit-btn" onclick="saveGoal()">Save Goal</button>
+      </div>
+      <div class="card" style="margin-top:1.3rem"><div class="card-title" style="margin-bottom:1rem">Savings History</div><div class="chart-wrap" style="height:220px"><canvas id="savLine"></canvas></div></div>
+    </div>
+
+    <!-- AI ADVISOR -->
+    <div class="section" id="sec-ai">
+      <div class="ai-section-header">
+        <div class="ai-hero-ico">🤖</div>
+        <div><div class="ai-hero-title">FinTrack AI Advisor</div><div class="ai-hero-sub">Personalized advice powered by your real spending data</div></div>
+      </div>
+      <div class="quick-tip-grid">
+        <div class="quick-tip" onclick="askAI('Analyze my spending and tell me where I am overspending this month')"><div class="qt-ico">🔍</div><div class="qt-title">Analyze My Spending</div><div class="qt-desc">Find where money is leaking</div></div>
+        <div class="quick-tip" onclick="askAI('Give me a personalized savings plan to save more money this month')"><div class="qt-ico">💡</div><div class="qt-title">Savings Plan</div><div class="qt-desc">Custom savings strategy</div></div>
+        <div class="quick-tip" onclick="askAI('Which categories should I cut back on and by how much?')"><div class="qt-ico">✂️</div><div class="qt-title">Cut My Expenses</div><div class="qt-desc">Smart cuts without sacrifice</div></div>
+        <div class="quick-tip" onclick="askAI('How can I reach my savings goal faster?')"><div class="qt-ico">🎯</div><div class="qt-title">Reach Goal Faster</div><div class="qt-desc">Accelerate savings timeline</div></div>
+        <div class="quick-tip" onclick="askAI('Give me a monthly budget plan based on my income and spending')"><div class="qt-ico">📋</div><div class="qt-title">Create Budget Plan</div><div class="qt-desc">Realistic monthly budget</div></div>
+        <div class="quick-tip" onclick="askAI('What are the top 3 things I can do right now to improve my financial health?')"><div class="qt-ico">⚡</div><div class="qt-title">Quick Wins</div><div class="qt-desc">3 actions to take today</div></div>
+      </div>
+      <div class="ai-full-chat">
+        <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;">
+          <span>🤖</span><span style="font-size:14px;font-weight:700;color:var(--ink)">Chat with AI Advisor</span>
+          <span style="margin-left:auto;font-size:11px;color:var(--green);font-weight:500;">● Online</span>
+        </div>
+        <div class="ai-full-msgs" id="ai-full-msgs"></div>
+        <div class="ai-quick-btns">
+          <button class="ai-quick" onclick="sendAIFull('Am I overspending this month?')">Am I overspending?</button>
+          <button class="ai-quick" onclick="sendAIFull('How can I save more money?')">How to save more?</button>
+          <button class="ai-quick" onclick="sendAIFull('Review my budget')">Review budget</button>
+        </div>
+        <div class="ai-full-input-row">
+          <input class="ai-full-input" id="ai-full-input" placeholder="Ask anything about your finances..." onkeydown="if(event.key==='Enter')sendAIFull()"/>
+          <button class="ai-full-send" id="ai-full-send" onclick="sendAIFull()">Send ↗</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="section" id="sec-profile">
+      <div class="section-header"><div class="page-title">Profile & Settings</div></div>
+      <div class="profile-grid">
+        <div class="profile-sidebar">
+          <div class="profile-avatar" id="p-avatar">R</div>
+          <div class="profile-name" id="p-name">Ravi Kumar</div>
+          <div class="profile-email" id="p-email">demo@fintrack.com</div>
+          <div class="profile-stats" id="p-stats"></div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:1rem">Edit Profile</div>
+            <div class="form-grid">
+              <div class="fld"><label>Full Name</label><input id="pp-name"/></div>
+              <div class="fld"><label>Email</label><input id="pp-email" type="email"/></div>
+              <div class="fld"><label>Monthly Income (₹)</label><input id="pp-income" type="number"/></div>
+              <div class="fld"><label>Currency</label><select id="pp-curr"><option>₹ INR</option><option>$ USD</option></select></div>
+            </div>
+            <button class="submit-btn" onclick="saveProfile()">Save Changes</button>
+          </div>
+          <div class="card" style="margin-top:1rem">
+            <div class="card-title" style="margin-bottom:1rem">🔑 Gemini AI API Key (FREE)</div>
+            <p style="font-size:12px;color:var(--ink3);margin-bottom:10px;">Free key yahan se lo: <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--blue)">aistudio.google.com/apikey</a></p>
+            <div class="form-grid">
+              <div class="fld" style="grid-column:1/-1">
+                <label>Gemini API Key</label>
+                <input id="api-key-input" type="password" placeholder="AIzaSy...(Gemini key)" />
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:10px;">
+              <button class="submit-btn" style="flex:1" onclick="saveApiKey()">Save API Key</button>
+              <button class="submit-btn" style="flex:1;background:var(--exp,#F04438)" onclick="clearApiKey()">Clear Key</button>
+            </div>
+            <div id="api-key-status" style="font-size:12px;margin-top:8px;color:var(--green)"></div>
+          </div>
+          <div class="card" style="margin-top:1rem">
+            <div class="card-title" style="margin-bottom:1rem">📤 Export Reports</div>
+            <div class="export-grid">
+              <div class="exp-card" onclick="exportCSV()"><div class="exp-icon">📊</div><div class="exp-name">Export CSV</div><div class="exp-desc">All transactions</div></div>
+              <div class="exp-card" onclick="exportJSON()"><div class="exp-icon">🗂️</div><div class="exp-name">Export JSON</div><div class="exp-desc">Data backup</div></div>
+              <div class="exp-card" onclick="printReport()"><div class="exp-icon">🖨️</div><div class="exp-name">Print Report</div><div class="exp-desc">Monthly summary</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- FLOATING AI -->
+<button class="ai-fab" onclick="toggleAIPanel()" title="AI Advisor"><span class="pulse"></span>🤖</button>
+<div class="ai-panel" id="ai-panel">
+  <div class="ai-header">
+    <div class="ai-header-ico">🤖</div>
+    <div class="ai-header-info"><div class="ai-header-name">FinTrack AI</div><div class="ai-header-status">● Online</div></div>
+    <button class="ai-close" onclick="toggleAIPanel()">✕</button>
+  </div>
+  <div class="ai-messages" id="ai-messages"></div>
+  <div class="ai-quick-btns">
+    <button class="ai-quick" onclick="quickAsk('Am I overspending?')">Am I overspending?</button>
+    <button class="ai-quick" onclick="quickAsk('How to save more?')">Save more?</button>
+    <button class="ai-quick" onclick="quickAsk('Review my budget')">Budget review</button>
+  </div>
+  <div class="ai-input-row">
+    <input class="ai-input" id="ai-input" placeholder="Ask your advisor..." onkeydown="if(event.key==='Enter')sendAI()"/>
+    <button class="ai-send" id="ai-send" onclick="sendAI()">↑</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="js/data.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/transactions.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/budget.js"></script>
+<script src="js/savings.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
